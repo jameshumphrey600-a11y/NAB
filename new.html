@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>REV</title>
+<style>
+body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    background: #eef2f7;
+    color: #333;
+    margin: 0; 
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h2 { color: #1f3c88; margin-bottom: 20px; display: flex; align-items: center; gap:10px;}
+h2::before { content: "📊"; font-size: 32px; }
+
+h3 { color: #1f3c88; margin: 10px 0; display: flex; align-items: center; gap:8px; }
+
+/* Exchange Rate Input with icon */
+#exchangeContainer {
+    margin-bottom: 15px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap:10px;
+}
+
+#usdRate {
+    padding:6px 10px; 
+    border-radius:8px; 
+    border:1px solid #ccc; 
+    width:100px;
+    font-size: 16px;
+}
+
+/* Textarea */
+textarea { 
+    width: 90%; 
+    max-width: 800px;
+    height: 250px; 
+    padding: 15px; 
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    resize: vertical;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* Button */
+button { 
+    padding: 12px 28px; 
+    margin: 20px 0; 
+    font-size: 16px;
+    cursor: pointer;
+    background: linear-gradient(90deg, #4CAF50, #45a049);
+    color: #fff; 
+    border: none; 
+    border-radius: 12px;
+    transition: 0.3s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+}
+
+button:hover { 
+    background: linear-gradient(90deg, #45a049, #3e8e41);
+    transform: translateY(-2px);
+}
+
+/* Tables */
+table { 
+    border-collapse: collapse; 
+    width: 90%; 
+    max-width: 800px;
+    margin: 20px 0; 
+    background: #fff; 
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+
+th, td { 
+    padding: 12px 15px; 
+    text-align: center; 
+    font-size: 16px;
+}
+
+th { 
+    background: #1f3c88; 
+    color: #fff; 
+    font-weight: 600;
+}
+
+tr:nth-child(even) { background: #f5f7fa; }
+tr:hover { background: #d1e7ff; }
+
+/* WRMP Table */
+#prixTable th { background: #FF7F50; }
+#prixTable td { font-weight: bold; color: #333; }
+
+/* Icons for table headers */
+#resultTable th::before { content: "👤 "; }
+#prixTable th::before { content: "💰 "; }
+
+/* Responsive */
+@media (max-width: 600px) {
+    textarea, table { width: 100%; }
+    button { width: 80%; }
+}
+</style>
+</head>
+<body>
+
+<h2>REV - Calcul 3% + Remise</h2>
+
+<!-- Manual USD → MAD input with icon -->
+<div id="exchangeContainer">
+    <span>💵 → 🪙 USD → MAD:</span>
+    <input type="number" id="usdRate" value="9.10" step="0.01">
+</div>
+
+<textarea id="inputList">
+Aissam LEMNIAI		$21,323
+Youssef EL GUERRAF		$19,866
+Chaymae LAMGHARI		$17,598
+Ali MORAD		$15,315
+Nada SAMADI		$14,910
+Salma BOUDANE		$14,521
+Yassine MOGHAR		$14,020
+Mohamed Amine EL GHOURI		$13,184
+Nabil EL MAJDAOUI		$13,110
+Youssef SAFI		$12,143
+Sibera HANAE		$11,665
+Nouhaila CHOUAIRI LOUMOU		$11,178
+Ahmed GOURICH		$10,466
+Imane MESSAOUI		$10,325
+</textarea>
+
+<button onclick="calculate()">🧮 Calculer</button>
+
+<h3 id="totalHeader">📋 Résultats</h3>
+<h3 id="grandTotal">💲 Total général: 0</h3>
+<h3 id="personCount">👥 Nombre de personnes: 0</h3>
+
+<table id="resultTable">
+  <thead>
+    <tr>
+      <th>Nom</th>
+      <th>Montant final (MAD)</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<h3>💼 Prix WRMP (Hanaa & Lhoucine)</h3>
+<table id="prixTable">
+  <thead>
+    <tr>
+      <th>Nom</th>
+      <th>Valeur (MAD)</th>
+    </tr>
+  </thead>
+  <tbody id="prixBody"></tbody>
+</table>
+
+<script>
+function calculate() {
+    const PERCENTAGE = 0.03;
+    const USD_TO_MAD = parseFloat(document.getElementById("usdRate").value) || 9.10;
+
+    const input = document.getElementById("inputList").value.trim();
+    const lines = input.split("\n");
+    const people = [];
+
+    for (let line of lines) {
+        line = line.replace(/\$/g, "").replace(/,/g, "");
+        const parts = line.split(/\s{2,}|\t/); 
+        if(parts.length >= 2) {
+            const name = parts[0].trim();
+            const revenue = parseFloat(parts[1].trim());
+            if(!isNaN(revenue)) people.push({name, revenue});
+        }
+    }
+
+    const personCount = people.length;
+    let totalUSD = people.reduce((sum, p) => sum + p.revenue, 0);
+    let deduction = totalUSD < 100000 ? 200 :
+                    totalUSD < 150000 ? 300 :
+                    totalUSD < 200000 ? 500 : 750;
+
+    const tbody = document.querySelector("#resultTable tbody");
+    tbody.innerHTML = "";
+    let grandTotal = 0;
+
+    people.forEach(p => {
+        let finalMAD = p.revenue * PERCENTAGE * USD_TO_MAD - deduction;
+        grandTotal += finalMAD;
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>👤 ${p.name}</td><td>💰 ${finalMAD.toFixed(2)}</td>`;
+        tbody.appendChild(row);
+    });
+
+    const wrmpPeople = [{name: "Hanaa"}, {name: "Lhoucine"}];
+    const prixBody = document.getElementById("prixBody");
+    prixBody.innerHTML = "";
+    wrmpPeople.forEach(p => {
+        let prixInd = deduction / 2;
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>💼 ${p.name}</td><td>💵 ${(prixInd*13).toFixed(2)}</td>`;
+        prixBody.appendChild(row);
+    });
+
+    document.getElementById("personCount").textContent = `👥 Nombre de personnes: ${personCount}`;
+    document.getElementById("grandTotal").textContent = `💲 Total général (MAD): ${grandTotal.toFixed(2)}`;
+}
+</script>
+
+</body>
+</html>
